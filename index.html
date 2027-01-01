@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Qual Filme</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b0d18">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b0d18;--card:#451829;--line:#6b2f43;--ink:#fff1e6;--mut:#dfb9b6;--go:#ff7a5c;--yes:#8fe0c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;padding-top:env(safe-area-inset-top);overflow:hidden}
+h1,h2,h3{line-height:1.08;margin:0;font-stretch:75%;font-weight:800;text-wrap:balance}
+h1{font-size:34px}h2{font-size:22px;margin:28px 0 10px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--ink)}.mut{color:var(--mut)}.peq{font-size:14px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--card);padding:8px 14px;font-weight:650;cursor:pointer}
+button.pri{background:var(--go);color:#2b0d18}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid var(--yes);outline-offset:2px}
+input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:#380f20;padding:8px 14px;font-size:16px}
+main{overflow-y:auto;width:100%;max-width:620px;margin:auto;height:100%;padding:18px 16px 28px}
+main.deck{overflow:hidden;padding:10px 12px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav[hidden]{display:none}
+nav button{background:none;border-radius:0;padding:14px 2px;font-size:14px;color:var(--mut)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--go)}
+.pilha{position:relative}
+.carta{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:var(--card);touch-action:none;user-select:none;cursor:grab;display:flex;flex-direction:column;justify-content:flex-end}
+.carta.tras{transform:scale(.96);filter:brightness(.5);pointer-events:none}
+.carta>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.leg{position:relative;padding:90px 16px 16px;background:linear-gradient(transparent,#1c0710d9 34%,#1c0710f7)}
+.leg h2{margin:0;font-size:30px}.leg p{margin:4px 0}
+.nums{display:flex;align-items:flex-end;gap:18px;margin-bottom:8px}
+.pct{font-stretch:62%;font-weight:900;font-size:68px;line-height:.85}
+.pct small{font-size:16px;font-stretch:90%;font-weight:600;display:block;line-height:1.3;margin-top:4px}
+.apr{font-weight:700;font-size:18px;line-height:1.2}
+.imdb{font-size:16px;line-height:1.25}.imdb b{font-size:24px;font-stretch:75%}
+.selo{position:absolute;top:26px;padding:6px 14px;border-radius:8px;font-size:24px;font-weight:800;font-stretch:75%;opacity:0;color:#2b0d18}
+.selo.s{left:18px;background:var(--yes)}.selo.n{right:18px;background:var(--go)}.selo.v{left:50%;translate:-50%;background:var(--ink)}
+.acoes{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}.acoes button{padding:8px 2px;font-size:14px;white-space:nowrap}
+.meio{height:100%;display:grid;place-content:center;text-align:center;padding:20px}
+.lin{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lin.fav{grid-template-columns:52px 48px minmax(0,1fr) auto}
+.lin .cp{padding:0;background:none;border-radius:6px;overflow:hidden;line-height:0}
+.lin img,.semcapa{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:var(--card);display:block}
+.lin .tit{background:none;padding:0;text-align:left;font-weight:700;line-height:1.25}
+.lin .tit span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.lin input{padding:4px;text-align:center;font-weight:800;font-size:20px}
+.sd{display:grid;gap:4px}.sd button{min-height:36px;padding:2px 12px}
+.val{font-size:26px;font-weight:800;font-stretch:75%}
+.lin .val{text-align:right}
+dialog{border:0;padding:0;margin:0;background:var(--bg);color:var(--ink);width:100%;max-width:none;height:100dvh;max-height:none;overflow-y:auto}
+dialog.mini{height:auto;margin:auto 0 0;border-radius:20px 20px 0 0;max-width:620px;margin-inline:auto}
+dialog::backdrop{background:#0009}
+.det{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.topo{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);gap:16px;margin-top:10px}
+.topo img{width:100%;border-radius:12px}.topo h1{font-size:30px}
+.cl{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:5px;font-weight:800;color:#fff;margin-right:8px;vertical-align:middle}
+.notas{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.notas button{padding:0;font-size:17px}
+.notas button[aria-pressed=true],button.on{background:var(--yes);color:#2b0d18}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.prov{display:flex;flex-wrap:wrap;gap:8px 14px;margin:4px 0 12px}
+.prov span{display:flex;align-items:center;gap:8px}.prov img{width:32px;height:32px;border-radius:7px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}dt{color:var(--mut)}dd{margin:0}
+.barra{display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:12px;align-items:center;margin:8px 0}
+.barra i{display:block;height:12px;border-radius:3px;background:var(--yes)}.barra i.neg{background:var(--go)}
+label{display:block;font-weight:650;margin:18px 0 6px}
+#aviso{position:fixed;left:50%;translate:-50%;bottom:92px;background:var(--ink);color:#2b0d18;padding:10px 16px;border-radius:10px;font-weight:650;width:max-content;max-width:90vw;z-index:9}
+#aviso:empty{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="tela"></main>
+<nav id="nav" hidden>
+<button data-t="descobrir">Descobrir</button><button data-t="quero">Quero ver</button><button data-t="favoritos">Favoritos</button><button data-t="gosto">Meu gosto</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="aviso" role="status" popover="manual"></div>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s), tela=$('#tela'), dlg=$('#dlg'), nav=$('#nav');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const IMG='https://image.tmdb.org/t/p/', MIN=20, DIA=864e5;
+
+// ---------- Dados guardados no aparelho ----------
+const novo=()=>({film:{},rate:{},sw:{},fav:[]});
+const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{avisar('Não consegui salvar: armazenamento cheio ou bloqueado.');return false}};
+let S={...novo(),...ler('qf.dados',{})}, K=ler('qf.chaves',{tmdb:'',omdb:''}), notas=ler('qf.imdb',{});
+const salvar=()=>gravar('qf.dados',S);
+let tAviso;
+function avisar(t){const a=$('#aviso');a.textContent=t;try{a.hidePopover()}catch{}try{a.showPopover()}catch{}clearTimeout(tAviso);tAviso=setTimeout(()=>{a.textContent='';try{a.hidePopover()}catch{}},3500)}
+
+// ---------- Fontes: TMDB e OMDb ----------
+class Falha extends Error{}
+async function tmdb(rota,par={},chave=K.tmdb){
+  const u=new URL('https://api.themoviedb.org/3'+rota), h={};
+  for(const [k,v] of Object.entries({language:'pt-BR',...par}))u.searchParams.set(k,v);
+  if(chave.length>60)h.Authorization='Bearer '+chave;else u.searchParams.set('api_key',chave);
+  for(let i=0;;i++){
+    let r;
+    try{r=await fetch(u,{headers:h})}catch{throw new Falha('Sem resposta do TMDB. Confira a internet e tente de novo.')}
+    if(r.ok)return r.json();
+    if(r.status===429&&i<3){await new Promise(f=>setTimeout(f,1500*(i+1)));continue}
+    throw new Falha(r.status===401?'O TMDB recusou a chave. Confira em Meu gosto.':'O TMDB respondeu com erro '+r.status+'.');
+  }
+}
+// Devolve {r,v} ou {erro}. Nunca troca a nota do IMDb por outra.
+async function omdb(id,chave=K.omdb){
+  if(!chave)return{erro:'sem chave do OMDb'};
+  if(!id)return{erro:'sem página no IMDb'};
+  try{
+    const r=await fetch('https://www.omdbapi.com/?i='+encodeURIComponent(id)+'&apikey='+encodeURIComponent(chave)), j=await r.json();
+    if(j.Response==='False')return{erro:/limit/i.test(j.Error)?'limite diário atingido':/key/i.test(j.Error)?'chave do OMDb recusada':'não encontrado no OMDb'};
+    return{r:j.imdbRating==='N/A'?null:j.imdbRating,v:j.imdbVotes==='N/A'?null:j.imdbVotes,t:Date.now()};
+  }catch{return{erro:'OMDb sem resposta'}}
+}
+const pedindo={};
+async function notaImdb(id){
+  if(notas[id]&&Date.now()-notas[id].t<7*DIA)return notas[id];
+  return pedindo[id]??=omdb(id).then(n=>{delete pedindo[id];if(!n.erro){notas[id]=n;const l=Object.entries(notas);if(l.length>1500)notas=Object.fromEntries(l.sort((a,b)=>b[1].t-a[1].t).slice(0,1000));gravar('qf.imdb',notas)}return n});
+}
+const htmlImdb=n=>!n?'IMDb: buscando…':n.erro?'IMDb: '+esc(n.erro):n.r?`<b>${esc(n.r.replace('.',','))}</b> no IMDb${n.v?`<br><span class="peq mut">${esc(n.v.replace(/,/g,'.'))} votos</span>`:''}`:'Ainda sem nota no IMDb';
+
+const cheio={}; // fichas completas, só em memória
+const compacto=d=>({id:d.id,t:d.title,o:d.original_title,a:(d.release_date||'').slice(0,4),p:d.poster_path,i:d.imdb_id||'',
+  g:(d.genres||[]).map(x=>[x.id,x.name]),
+  d:(d.credits?.crew||[]).filter(x=>x.job==='Director').slice(0,3).map(x=>[x.id,x.name]),
+  c:(d.credits?.cast||[]).slice(0,6).map(x=>[x.id,x.name]),
+  k:(d.keywords?.keywords||[]).slice(0,15).map(x=>[x.id,x.name]),
+  l:d.original_language,q:d.vote_count>=50?d.vote_average:null});
+async function ficha(id,fresco){
+  if(cheio[id]&&(!fresco||Date.now()-cheio[id].em<DIA))return cheio[id];
+  const d=await tmdb('/movie/'+id,{append_to_response:'credits,keywords,release_dates,watch/providers,videos',include_video_language:'pt,en'});
+  d.em=Date.now();d.mini=compacto(d);cheio[id]=d;
+  if(S.film[id])S.film[id]=d.mini;
+  return d;
+}
+
+// ---------- Compatibilidade ----------
+// Cada filme avaliado vale de -1 a 1,2; favoritos valem mais conforme a posição.
+function sinais(){
+  const m=new Map(), n=S.fav.length;
+  for(const [id,v] of Object.entries(S.sw))m.set(+id,v*.25);
+  for(const [id,r] of Object.entries(S.rate))m.set(+id,(r-5.5)/4.5);
+  S.fav.forEach((id,i)=>m.set(+id,1.2-(n>1?.5*i/(n-1):0)));
+  return m;
+}
+// Sinal descontado de parte da média da pessoa, para quem dá nota alta a tudo ainda ter contraste.
+function centrados(){
+  const m=sinais(), l=[...m.values()], w=l.reduce((a,s)=>a+Math.abs(s),0), md=w?l.reduce((a,s)=>a+s*Math.abs(s),0)/w:0;
+  for(const [id,s] of m)m.set(id,s-.5*Math.max(-.5,Math.min(.8,md))*Math.min(1,Math.abs(s)*2));
+  return m;
+}
+const tracos=f=>[...f.g.map(x=>['g',...x]),...f.d.map(x=>['d',...x]),...f.c.map(x=>['c',...x]),...f.k.map(x=>['k',...x]),
+  ...(f.a?[['e',f.a.slice(0,3),'anos '+f.a.slice(0,3)+'0']]:[]),['l',f.l,f.l]];
+const FREIO={g:1.5,d:.5,c:.8,k:1,e:3,l:4}, PESO={g:1.5,d:1,c:.7,k:1.1,e:.3,l:.25};
+let C=new Map();
+function perfil(){
+  const p=new Map();C=centrados();
+  for(const [id,s] of C){
+    const f=S.film[id];if(!f)continue;
+    for(const [t,i,nome] of tracos(f)){
+      const c=t+i, o=p.get(c)||{t,nome,s:0,n:0,m:null,ms:0};
+      o.s+=s;o.n+=Math.abs(s);if(Math.abs(s)>Math.abs(o.ms)){o.ms=s;o.m=f.t}
+      p.set(c,o);
+    }
+  }
+  for(const o of p.values())o.a=o.s/(o.n+FREIO[o.t]);
+  return p;
+}
+// "menos" retira a influência do próprio filme, para testar a previsão sem cola.
+const TIPOS=['g','d','c','k','e','l','q'];
+function partes(f,p,menos=0){
+  const por={}, x=[0,0,0,0,0,0,f.q?(f.q-6.5)*.12:0], contr=[];
+  for(const [t,i] of tracos(f)){const o=p.get(t+i);(por[t]??=[]).push(o?{...o,a:(o.s-menos)/(Math.max(0,o.n-Math.abs(menos))+FREIO[t])}:{a:0})}
+  for(const [t,l] of Object.entries(por)){
+    const ord=l.sort((a,b)=>Math.abs(b.a)-Math.abs(a.a)), top=t==='g'?ord:ord.slice(0,t==='k'?4:2), div=t==='g'?ord.length:t==='k'?2.5:t==='c'?1.5:1, j=TIPOS.indexOf(t);
+    for(const o of top){const v=PESO[t]*o.a/div;x[j]+=v;if(o.nome)contr.push({...o,v})}
+  }
+  return{x,contr};
+}
+// Aprende quanto cada critério pesa para esta pessoa (regressão com freio): começa no peso padrão
+// e só se afasta dele com evidência das notas. A porcentagem é a nota prevista (1 a 10) de 0 a 100.
+const PADRAO=[2.2,1.6,1,1.4,1,1,2];
+let R={m:6.5,z:TIPOS.map(()=>0),k:PADRAO.slice()};
+function treinar(pts){
+  const n=TIPOS.length, w=5+pts.reduce((a,p)=>a+p.w,0), m=(32.5+pts.reduce((a,p)=>a+p.y*p.w,0))/w, z=TIPOS.map((_,j)=>pts.reduce((a,p)=>a+p.x[j]*p.w,0)/w);
+  const A=TIPOS.map((_,i)=>TIPOS.map((_,j)=>i===j?FREIOPESO:0)), b=TIPOS.map(()=>0);
+  for(const p of pts){const d=p.x.map((v,j)=>v-z[j]), e=p.y-m-d.reduce((a,v,j)=>a+v*PADRAO[j],0);for(let i=0;i<n;i++){b[i]+=p.w*d[i]*e;for(let j=0;j<n;j++)A[i][j]+=p.w*d[i]*d[j]}}
+  for(let i=0;i<n;i++)for(let r=i+1;r<n;r++){const q=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=q*A[i][c];b[r]-=q*b[i]}
+  const k=Array(n);for(let i=n-1;i>=0;i--){let v=b[i];for(let c=i+1;c<n;c++)v-=A[i][c]*k[c];k[i]=v/A[i][i]}
+  return{m,z,k:k.map((v,j)=>Math.max(0,v+PADRAO[j]))};
+}
+const FREIOPESO=1;
+let amostra=[];
+function calibrar(){
+  amostra=[];
+  for(const [id,s] of [...sinais()].slice(-300)){
+    const f=S.film[id];if(!f)continue;
+    const exp=S.fav.includes(id)||id in S.rate;
+    amostra.push({id,x:partes(f,P,C.get(id)).x,y:exp?Math.min(10,5.5+4.5*s):s>0?7:4.5,w:exp?1:.25});
+  }
+  R=treinar(amostra);
+}
+const nota=(x,r)=>r.m+x.reduce((a,v,j)=>a+(v-r.z[j])*r.k[j],0);
+function pontuar(f,p){const b=partes(f,p);return{pct:Math.round(Math.max(1,Math.min(99,(nota(b.x,R)-1)/9*100))),contr:b.contr.map(o=>({...o,v:o.v*R.k[TIPOS.indexOf(o.t)]/1.6})).sort((a,b)=>b.v-a.v)}}
+const base=()=>new Set([...Object.keys(S.rate).map(Number),...S.fav]).size;
+let P=perfil();calibrar();
+const NOMEIA={g:o=>'gênero '+o.nome.toLowerCase(),d:o=>`direção de ${o.nome}`+(o.m?`, como em ${o.m}`:''),c:o=>`${o.nome} no elenco`+(o.m?`, como em ${o.m}`:''),k:o=>`tema “${o.nome}”`+(o.m?`, como em ${o.m}`:''),e:o=>o.nome,l:o=>'idioma original'};
+function motivo(f){
+  const {contr}=pontuar(f,P), a=contr.filter(o=>o.v>.08&&!'el'.includes(o.t)).slice(0,2).map(o=>NOMEIA[o.t](o)), c=contr.filter(o=>o.v<-.06&&!'el'.includes(o.t)).slice(-1).map(o=>NOMEIA[o.t](o));
+  return[a.length&&'A favor: '+a.join('; '),c.length&&'Contra: '+c[0]].filter(Boolean).join('. ');
+}
+const htmlPct=f=>base()<MIN?`<div class="apr">Ainda aprendendo<br><span class="mut">${base()} de ${MIN} avaliações</span></div>`:`<div class="pct">${pontuar(f,P).pct}%<small>compatível</small></div>`;
+// Em pares de filmes com notas diferentes, quantas vezes a previsão acerta o preferido?
+function acerto(){
+  const ids=Object.keys(S.rate).map(Number).filter(i=>S.film[i]).slice(-60);
+  if(ids.length<15)return null;
+  const pr=ids.map(i=>[S.rate[i],nota(amostra.find(p=>p.id===i)?.x||TIPOS.map(()=>0),treinar(amostra.filter(p=>p.id!==i)))]);let ok=0,n=0;
+  pr.forEach((a,i)=>pr.slice(i+1).forEach(b=>{if(a[0]!==b[0]){n++;ok+=a[1]===b[1]?.5:(a[0]>b[0])===(a[1]>b[1])?1:0}}));
+  return n>20?Math.round(100*ok/n):null;
+}
+function guardar(f){S.film[f.id]=f}
+function mudou(){P=perfil();calibrar();fila.sort((a,b)=>b.ordem()-a.ordem());salvar()}
+
+// ---------- Descobrir ----------
+let fila=[], carregando=null, erroFila='', desfazer=[], aba='descobrir';
+const conhecido=id=>id in S.rate||id in S.sw||S.fav.includes(id);
+const sorte=l=>l[Math.floor(Math.random()*l.length)], pag=n=>1+Math.floor(Math.random()*n);
+async function buscarLote(){
+  const bons=[...sinais()].filter(x=>x[1]>=.5).map(x=>x[0]), gen=[...P].filter(([c,o])=>o.t==='g'&&o.a>.2).sort((a,b)=>b[1].a-a[1].a).slice(0,5).map(x=>x[0].slice(1));
+  const ped=[tmdb('/discover/movie',{sort_by:'popularity.desc','vote_count.gte':1000,include_adult:false,page:pag(20)})];
+  for(let i=0;i<Math.min(3,bons.length);i++)ped.push(tmdb(`/movie/${sorte(bons)}/recommendations`,{page:pag(2)}));
+  for(let i=0;i<Math.min(2,gen.length);i++)ped.push(tmdb('/discover/movie',{with_genres:sorte(gen),sort_by:'popularity.desc','vote_count.gte':300,'vote_average.gte':6,include_adult:false,page:pag(10)}));
+  const res=await Promise.allSettled(ped), ok=res.filter(r=>r.status==='fulfilled').map(r=>r.value.results||[]);
+  if(!ok.length)throw res[0].reason;
+  const ids=[];for(let i=0;i<20;i++)for(const l of ok)if(l[i]&&!l[i].adult)ids.push(l[i].id);
+  const novos=[...new Set(ids)].filter(i=>!conhecido(i)&&!fila.some(x=>x.id===i)).slice(0,18);
+  for(let i=0;i<novos.length;i+=6){
+    const l=await Promise.allSettled(novos.slice(i,i+6).map(x=>ficha(x)));
+    for(const r of l)if(r.status==='fulfilled'&&!conhecido(r.value.id)&&!fila.some(x=>x.id===r.value.id)){
+      const f=r.value.mini, extra=Math.random()<.2?25:Math.random()*6; // um em cada cinco foge do óbvio
+      fila.push({id:f.id,f,ordem:()=>pontuar(f,P).pct+extra});
+    }
+  }
+}
+function encher(){
+  if(carregando||fila.length>=8)return;
+  erroFila='';
+  carregando=(async()=>{await null;try{for(let i=0;i<4&&fila.length<8;i++)await buscarLote();const topo=fila.splice(0,mostrados);fila.sort((a,b)=>b.ordem()-a.ordem());fila.unshift(...topo);if(!fila.length)erroFila='Não achei filmes novos desta vez.'}catch(e){erroFila=e.message}
+  carregando=null;if(aba==='descobrir'&&(!tela.querySelector('.carta')||!tela.querySelector('.tras')))descobrir()})();
+}
+let mostrados=0;
+const capa=(p,t,n)=>p?`<img src="${IMG+n+esc(p)}" alt="Capa de ${esc(t)}" draggable="false">`:'';
+function descobrir(){
+  tela.className='deck';
+  if(!fila.length){
+    mostrados=0;tela.className='';
+    if(!erroFila){tela.innerHTML='<div class="meio"><h1>Escolhendo filmes…</h1></div>';encher()}
+    else{tela.innerHTML=`<div class="meio"><h1>Parou aqui</h1><p>${esc(erroFila)}</p><button class="pri" id="denovo">Tentar de novo</button></div>`;$('#denovo').onclick=()=>{erroFila='';descobrir()}}
+    return;
+  }
+  mostrados=Math.min(2,fila.length);
+  const f=fila[0].f, b=fila[1]?.f;
+  tela.innerHTML=`<div class="pilha">${b?`<div class="carta tras">${capa(b.p,b.t,'w500')}</div>`:''}
+  <div class="carta" id="topo" tabindex="0" role="button" aria-label="Abrir ${esc(f.t)}">${capa(f.p,f.t,'w500')}
+  <span class="selo s">Quero ver</span><span class="selo n">Não</span><span class="selo v">Já vi</span>
+  <div class="leg"><div class="nums">${htmlPct(f)}<div class="imdb" id="im">${htmlImdb(notas[f.i])}</div></div>
+  <h2>${esc(f.t)}</h2><p class="mut">${esc([f.a,f.g.slice(0,3).map(x=>x[1]).join(', ')].filter(Boolean).join(' · '))}</p><p class="peq">${esc(motivo(f))}</p></div></div></div>
+  <div class="acoes"><button id="bd" ${desfazer.length?'':'disabled'}>Desfazer</button><button id="bn">Não</button><button id="bv">Já vi</button><button id="bs" class="pri">Quero ver</button></div>`;
+  const id=f.id;
+  notaImdb(f.i).then(n=>{if(fila[0]?.id===id&&$('#im'))$('#im').innerHTML=htmlImdb(n)});
+  if(b)notaImdb(b.i);
+  $('#bn').onclick=()=>sair(-1);$('#bs').onclick=()=>sair(1);$('#bv').onclick=()=>jaVi(id);
+  $('#bd').onclick=()=>{const u=desfazer.pop();if(!u)return;delete S.sw[u.x.id];delete S.rate[u.x.id];fila=fila.filter(x=>x.id!==u.x.id);mostrados=0;mudou();fila.unshift(u.x);descobrir()};
+  gesto($('#topo'),id);encher();
+}
+function tirar(id){const x=fila[0];if(x?.id!==id)return;fila.shift();desfazer.push({x});if(desfazer.length>20)desfazer.shift();const prox=fila.shift();mudou();if(prox)fila.unshift(prox);descobrir()}
+let voando=false;
+function sair(v){
+  const c=$('#topo'), x=fila[0];if(!c||!x||voando)return;
+  voando=true;c.style.transition='transform .2s';c.style.transform=`translateX(${v*130}%) rotate(${v*14}deg)`;
+  setTimeout(()=>{voando=false;guardar(x.f);S.sw[x.id]=v;if(aba==='descobrir')tirar(x.id);else{fila=fila.filter(y=>y!==x);mudou()}},190);
+}
+function gesto(c,id){
+  let x0,y0,dx=0,dy=0,on=false;
+  const pinta=()=>{c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/22}deg)`;const cima=-dy>Math.abs(dx);c.querySelector('.s').style.opacity=cima?0:Math.max(0,dx/90);c.querySelector('.n').style.opacity=cima?0:Math.max(0,-dx/90);c.querySelector('.v').style.opacity=cima?-dy/90:0};
+  c.onpointerdown=e=>{if(voando||e.button)return;on=true;x0=e.clientX;y0=e.clientY;dx=dy=0;c.style.transition='';try{c.setPointerCapture(e.pointerId)}catch{}};
+  c.onpointermove=e=>{if(on){dx=e.clientX-x0;dy=e.clientY-y0;pinta()}};
+  const volta=()=>{dx=dy=0;c.style.transition='transform .2s';pinta()};
+  c.onpointerup=()=>{if(!on)return;on=false;const ax=Math.abs(dx);if(ax<8&&Math.abs(dy)<8){volta();abrir(id)}else if(-dy>90&&-dy>ax){volta();jaVi(id)}else if(ax>90)sair(Math.sign(dx));else volta()};
+  c.onpointercancel=()=>{on=false;volta()};
+  c.onkeydown=e=>{const a={ArrowLeft:()=>sair(-1),ArrowRight:()=>sair(1),ArrowUp:()=>jaVi(id),Enter:()=>abrir(id)}[e.key];if(a){e.preventDefault();a()}};
+}
+
+// ---------- Janelas (o botão Voltar do celular fecha) ----------
+let vez=0;
+function janela(html,mini){vez++;dlg.className=mini?'mini':'';dlg.innerHTML=html;dlg.scrollTop=0;if(!dlg.open){dlg.showModal();history.pushState({j:1},'')}dlg.querySelectorAll('[data-fechar]').forEach(b=>b.onclick=fechar);return vez}
+function fechar(){if(dlg.open)history.back()}
+addEventListener('popstate',()=>{if(dlg.open){vez++;dlg.close();mostrar()}});
+dlg.addEventListener('cancel',e=>{e.preventDefault();fechar()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)fechar()});
+const botoesNota=r=>`<div class="notas" role="group" aria-label="Sua nota">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-pressed="${r===n}">${n}</button>`).join('')}</div>`;
+function jaVi(id){
+  const x=fila[0];if(x?.id!==id)return;
+  janela(`<div class="det"><h1>Que nota você dá?</h1><p class="mut">${esc(x.f.t)}</p>${botoesNota()}<p><button data-fechar>Cancelar</button></p></div>`,1);
+  dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{guardar(x.f);S.rate[id]=+b.dataset.n;delete S.sw[id];const antes=aba;aba='';tirar(id);aba=antes;fechar()});
+}
+const CL={L:'#0a8f3c',10:'#0f7dc2',12:'#b58900',14:'#d9660a',16:'#c8102e',18:'#111'};
+function streaming(d,pais,nome){
+  const r=d['watch/providers']?.results?.[pais];
+  const cat=[['flatrate','Assinatura'],['free','Grátis'],['ads','Grátis com anúncios'],['rent','Aluguel'],['buy','Compra']].filter(c=>r?.[c[0]]?.length);
+  return`<h3>${nome}</h3>`+(cat.length?cat.map(([k,n])=>`<p class="peq mut" style="margin:8px 0 0">${n}</p><div class="prov">${r[k].map(p=>`<span>${p.logo_path?`<img src="${IMG}w92${esc(p.logo_path)}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`).join(''):'<p class="mut">Nenhum serviço listado hoje.</p>');
+}
+async function abrir(id){
+  const v=janela('<div class="det"><button data-fechar>Fechar</button><p>Abrindo a ficha…</p></div>');
+  let d;
+  try{d=await ficha(id,true)}catch(e){if(v===vez){dlg.querySelector('p').textContent=e.message}return}
+  if(!d.overview&&d.resumoEn===undefined){try{d.resumoEn=(await tmdb('/movie/'+id,{language:'en-US'})).overview||''}catch{}}
+  if(v!==vez)return;
+  const f=d.mini, rel=p=>(d.release_dates?.results||[]).find(x=>x.iso_3166_1===p)?.release_dates.map(x=>x.certification.trim()).find(Boolean);
+  const br=rel('BR')?.replace(/^A(?=\d|L)/,''), us=rel('US'), dt=d.release_date?d.release_date.split('-').reverse().join('/'):'';
+  const tr=(d.videos?.results||[]).filter(x=>x.site==='YouTube'&&x.type==='Trailer').sort((a,b)=>(b.iso_639_1==='pt')-(a.iso_639_1==='pt'))[0];
+  const h=d.runtime?`${Math.floor(d.runtime/60)?Math.floor(d.runtime/60)+' h ':''}${d.runtime%60} min`:'';
+  let lin='';try{lin=new Intl.DisplayNames('pt-BR',{type:'language'}).of(d.original_language)}catch{}
+  const linhas=[['Direção',f.d.map(x=>x[1]).join(', ')],['Elenco',(d.credits?.cast||[]).slice(0,8).map(x=>x.name).join(', ')],['Gêneros',f.g.map(x=>x[1]).join(', ')],['Duração',h],['Estreia',dt],['Título original',f.o!==f.t?f.o:''],['Idioma',lin],['País',(d.production_countries||[]).map(x=>{try{return new Intl.DisplayNames('pt-BR',{type:'region'}).of(x.iso_3166_1)}catch{return x.name}}).join(', ')]].filter(x=>x[1]);
+  const pinta=()=>{
+    dlg.innerHTML=`<div class="det"><button data-fechar>Fechar</button>
+    <div class="topo"><div>${capa(f.p,f.t,'w500')||'<div class="semcapa"></div>'}</div><div><h1>${esc(f.t)}</h1><p class="mut">${esc([f.a,h].filter(Boolean).join(' · '))}</p><div style="margin:14px 0">${htmlPct(f)}</div><p class="imdb" id="di">${htmlImdb(notas[f.i])}</p></div></div>
+    ${motivo(f)?`<p class="peq">${esc(motivo(f))}</p>`:''}
+    <h2>Sua nota</h2>${botoesNota(S.rate[id])}
+    <div class="dois"><button id="dq" class="${S.sw[id]===1&&!(id in S.rate)?'on':''}">Quero ver</button><button id="df" class="${S.fav.includes(id)?'on':''}">${S.fav.includes(id)?'Favorito nº '+(S.fav.indexOf(id)+1):'Pôr nos favoritos'}</button></div>
+    <h2>Resumo</h2><p>${d.overview?esc(d.overview):d.resumoEn?'<span class="mut">Só disponível em inglês:</span> '+esc(d.resumoEn):'O TMDB não tem resumo deste filme.'}</p>
+    <h2>Classificação indicativa</h2><p>${br?`<b class="cl" style="background:${CL[br]||'#555'}">${esc(br)}</b>${br==='L'?'Livre para todos os públicos':/^\d+$/.test(br)?'Não recomendado para menores de '+esc(br)+' anos':''}`:'Sem classificação brasileira no TMDB.'+(us?' Nos EUA: '+esc(us)+'.':'')}</p>
+    <h2>Onde assistir</h2>${streaming(d,'BR','No Brasil (com VPN)')}<div style="height:12px"></div>${streaming(d,'PT','Em Portugal')}<p class="peq mut">Disponibilidade: JustWatch, via TMDB.</p>
+    <h2>Informações</h2><dl>${linhas.map(l=>`<dt>${l[0]}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>
+    <p>${tr?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(tr.key)}" target="_blank" rel="noopener">Ver trailer</a> · `:''}${f.i?`<a href="https://www.imdb.com/title/${encodeURIComponent(f.i)}/" target="_blank" rel="noopener">Página no IMDb</a> · `:''}<a href="https://www.themoviedb.org/movie/${id}" target="_blank" rel="noopener">Página no TMDB</a></p></div>`;
+    dlg.querySelector('[data-fechar]').onclick=fechar;
+    const fim=()=>{guardar(f);const rosto=fila[0]?.id===id;fila=fila.filter(x=>x.id!==id||!conhecido(id));if(rosto)mostrados=0;mudou();const y=dlg.scrollTop;pinta();dlg.scrollTop=y};
+    dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(S.rate[id]===n)delete S.rate[id];else S.rate[id]=n;fim()});
+    $('#dq').onclick=()=>{if(S.sw[id]===1&&!(id in S.rate))delete S.sw[id];else{S.sw[id]=1;delete S.rate[id]}fim()};
+    $('#df').onclick=()=>{if(S.fav.includes(id))S.fav=S.fav.filter(x=>x!==id);else S.fav.push(id);fim()};
+  };
+  pinta();
+  notaImdb(f.i).then(n=>{if(v===vez&&$('#di'))$('#di').innerHTML=htmlImdb(n)});
+}
+
+// ---------- Listas ----------
+const linha=(f,dir)=>`<div class="lin"><button class="cp" data-a="${f.id}" aria-label="Abrir ${esc(f.t)}">${capa(f.p,f.t,'w185')||'<span class="semcapa"></span>'}</button><button class="tit" data-a="${f.id}">${esc(f.t)}<span>${esc([f.a,(f.d||[]).map(x=>x[1]).join(', ')].filter(Boolean).join(' · '))}</span></button>${dir}</div>`;
+const ligar=r=>r.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>abrir(+b.dataset.a));
+function quero(){
+  const l=Object.keys(S.sw).filter(i=>S.sw[i]===1&&!(i in S.rate)&&S.film[i]).map(i=>S.film[i]).map(f=>[f,pontuar(f,P).pct]).sort((a,b)=>b[1]-a[1]);
+  tela.innerHTML='<h1>Quero ver</h1>'+(l.length?`<p class="mut">${base()<MIN?'Toque para abrir. A porcentagem aparece com '+MIN+' avaliações.':'Do mais ao menos compatível.'}</p>`+l.map(([f,p])=>linha(f,base()<MIN?'<span></span>':`<span class="val">${p}%</span>`)).join(''):'<p>Sua lista está vazia. Arraste uma carta para a direita em Descobrir.</p>');
+  ligar(tela);
+}
+let busca='';
+function favoritos(){
+  tela.innerHTML=`<h1>Favoritos</h1><p class="mut">Quanto mais alto no ranking, mais o filme pesa na compatibilidade.</p><form id="fb"><input id="q" type="search" enterkeyhint="search" placeholder="Buscar filme" aria-label="Buscar filme" value="${esc(busca)}"></form><div id="res"></div><div id="rank"></div>`;
+  const rank=()=>{
+    $('#rank').innerHTML='<h2>Meu ranking</h2>'+(S.fav.length?S.fav.map((id,i)=>{const f=S.film[id];return linha(f,`<div class="sd"><button data-m="${i}" data-p="${i-1}" ${i?'':'disabled'} aria-label="Subir ${esc(f.t)}">↑</button><button data-m="${i}" data-p="${i+1}" ${i<S.fav.length-1?'':'disabled'} aria-label="Descer ${esc(f.t)}">↓</button></div>`).replace('class="lin">',`class="lin fav"><input inputmode="numeric" data-i="${i}" value="${i+1}" aria-label="Posição de ${esc(f.t)}">`)}).join('')+'<p class="peq mut">Toque no número para mandar o filme direto a uma posição. Para tirar, abra a ficha.</p>':'<p>Busque acima e coloque pelo menos 5 filmes que você ama.</p>');
+    const mover=(a,b)=>{b=Math.max(0,Math.min(S.fav.length-1,b));S.fav.splice(b,0,S.fav.splice(a,1)[0]);mudou();rank()};
+    $('#rank').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mover(+b.dataset.m,+b.dataset.p));
+    $('#rank').querySelectorAll('[data-i]').forEach(c=>{c.onfocus=()=>c.select();c.onchange=()=>{const n=parseInt(c.value,10);n>0?mover(+c.dataset.i,n-1):rank()}});
+    ligar($('#rank'));
+  };
+  let n=0,t;
+  const procurar=async()=>{
+    busca=$('#q').value.trim();const v=++n,r=$('#res');if(busca.length<2){r.innerHTML='';return}
+    try{
+      const j=await tmdb('/search/movie',{query:busca,include_adult:false});if(v!==n||!r.isConnected)return;
+      r.innerHTML=j.results.length?j.results.slice(0,8).map(x=>linha({id:x.id,t:x.title,a:(x.release_date||'').slice(0,4),p:x.poster_path},S.fav.includes(x.id)?`<span class="mut">nº ${S.fav.indexOf(x.id)+1}</span>`:`<button class="pri" data-add="${x.id}">Adicionar</button>`)).join(''):'<p>Nenhum filme com esse nome.</p>';
+      ligar(r);
+      r.querySelectorAll('[data-add]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const f=(await ficha(+b.dataset.add)).mini;guardar(f);if(!S.fav.includes(f.id))S.fav.push(f.id);fila=fila.filter(y=>y.id!==f.id);mudou();b.outerHTML=`<span class="mut">nº ${S.fav.length}</span>`;if($('#rank'))rank()}catch(e){b.disabled=false;avisar(e.message)}});
+    }catch(e){if(v===n&&r.isConnected)r.textContent=e.message}
+  };
+  $('#q').oninput=()=>{clearTimeout(t);t=setTimeout(procurar,350)};
+  $('#fb').onsubmit=e=>{e.preventDefault();clearTimeout(t);procurar();$('#q').blur()};
+  rank();if(busca)procurar();
+}
+function gosto(){
+  const o=[...P.values()].filter(x=>x.n>=.9&&'gdc'.includes(x.t)), ac=acerto(), av=Object.keys(S.rate).filter(i=>S.film[i]).sort((a,b)=>S.rate[b]-S.rate[a]);
+  const bar=(t,n)=>{const l=o.filter(x=>x.t===t).sort((a,b)=>b.a-a.a);const m=l.length>n?[...l.slice(0,n-1),...(l.at(-1).a<0?[l.at(-1)]:[l[n-1]])]:l;return m.map(x=>`<div class="barra"><span>${esc(x.nome)}</span><i class="${x.a<0?'neg':''}" style="width:${Math.max(4,Math.abs(x.a)*100)}%"></i></div>`).join('')};
+  tela.innerHTML=`<h1>Meu gosto</h1><p>${base()} ${base()===1?'filme avaliado':'filmes avaliados'}. ${base()<MIN?`Faltam ${MIN-base()} para a porcentagem aparecer.`:''}</p>
+  ${ac!=null?`<p><span class="val">${ac}%</span> de acerto: comparando dois filmes que você avaliou, é quantas vezes o app adivinha de qual você gostou mais. Chutar daria 50%.</p>`:''}
+  ${o.length?`<p class="peq mut">Verde: você tende a gostar. Laranja: você tende a não gostar.</p><h2>Gêneros</h2>${bar('g',8)}<h2>Direção</h2>${bar('d',6)}<h2>Elenco</h2>${bar('c',6)}`:'<p class="mut">Avalie filmes e monte seu ranking para ver o que o app aprendeu.</p>'}
+  ${av.length?`<h2>Suas notas</h2>${av.map(i=>linha(S.film[i],`<span class="val">${S.rate[i]}</span>`)).join('')}`:''}
+  <h2>Backup</h2><p class="mut">Tudo fica só neste aparelho. Se limpar os dados do navegador, você perde. O arquivo não leva as chaves.</p><div class="dois"><button id="ex">Salvar backup</button><button id="im2">Restaurar</button></div><input type="file" id="arq" accept=".json,application/json" hidden>
+  <h2>Chaves</h2><button id="ch">Trocar chaves</button>
+  <h2>Fontes</h2><p class="peq mut">This product uses the TMDB API but is not endorsed or certified by TMDB. Dados e imagens: <a href="https://www.themoviedb.org">TMDB</a>. Onde assistir: <a href="https://www.justwatch.com/br">JustWatch</a>. Nota do IMDb: <a href="https://www.omdbapi.com">OMDb API</a>. A compatibilidade é uma estimativa feita neste aparelho: a nota que você provavelmente daria, em escala de 0 a 100.</p>`;
+  ligar(tela);
+  $('#ch').onclick=chaves;
+  $('#ex').onclick=()=>{const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'qual-filme',v:1,...S})],{type:'application/json'}));a.download=`qual-filme-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+  $('#im2').onclick=()=>$('#arq').click();
+  $('#arq').onchange=async e=>{
+    try{
+      const j=JSON.parse(await e.target.files[0].text());
+      if(j.app!=='qual-filme'||!Array.isArray(j.fav)||!j.film||!j.rate||!j.sw)throw 0;
+      if(base()&&!confirm('Trocar as avaliações deste aparelho pelas do backup?'))return;
+      S={film:j.film,rate:j.rate,sw:j.sw,fav:j.fav.filter(i=>j.film[i])};fila=[];desfazer=[];mostrados=0;mudou();gosto();avisar('Backup restaurado.');
+    }catch{avisar('Esse arquivo não é um backup do Qual Filme.')}
+  };
+}
+function chaves(){
+  nav.hidden=!K.tmdb;tela.className='';
+  tela.innerHTML=`<h1>Conecte as fontes</h1><p>O app busca tudo ao vivo nestes dois bancos de filmes. As chaves são gratuitas e ficam só neste aparelho.</p>
+  <form id="fc" autocomplete="off"><label for="k1">Chave do TMDB</label><input id="k1" autocapitalize="off" spellcheck="false" value="${esc(K.tmdb)}"><p class="peq mut">Em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Serve a chave da API ou o token de leitura.</p>
+  <label for="k2">Chave do OMDb</label><input id="k2" autocapitalize="off" spellcheck="false" value="${esc(K.omdb)}"><p class="peq mut">Em <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>. Ative pelo link do e-mail. Sem ela, o app funciona, mas não mostra a nota do IMDb.</p>
+  <p id="ec" role="alert"></p><button class="pri" id="bc">Testar e salvar</button></form>`;
+  $('#fc').onsubmit=async e=>{
+    e.preventDefault();const a=$('#k1').value.trim(),b=$('#k2').value.trim(),m=$('#ec'),bt=$('#bc');
+    if(!a){m.textContent='Cole a chave do TMDB.';return}
+    bt.disabled=true;m.textContent='Testando…';
+    try{
+      await tmdb('/configuration',{},a);
+      if(b){const r=await omdb('tt0111161',b);if(r.erro&&r.erro!=='limite diário atingido')throw new Falha('OMDb: '+r.erro+'. Se acabou de criar, clique antes no link de ativação do e-mail.')}
+      K={tmdb:a,omdb:b};if(!gravar('qf.chaves',K))throw new Falha('O navegador não deixou salvar.');
+      erroFila='';ir(S.fav.length?'descobrir':'favoritos');
+    }catch(x){m.textContent=/recusou/.test(x.message)?'O TMDB recusou essa chave. Confira se copiou inteira.':x.message;bt.disabled=false}
+  };
+}
+function mostrar(){
+  if(!K.tmdb)return chaves();
+  nav.hidden=false;tela.className='';
+  nav.querySelectorAll('button').forEach(b=>b.dataset.t===aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ({descobrir,quero,favoritos,gosto})[aba]();
+}
+function ir(t){aba=t;mostrar();tela.scrollTop=0}
+nav.onclick=e=>{const t=e.target.dataset.t;if(t)ir(t)};
+navigator.storage?.persist?.();
+if(!S.fav.length&&!Object.keys(S.rate).length&&!Object.keys(S.sw).length)aba='favoritos';
+mostrar();
+}
+</script>
+</body>
+</html>
