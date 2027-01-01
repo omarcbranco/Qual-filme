@@ -18,6 +18,8 @@ h1,h2,h3{line-height:1.08;margin:0;font-stretch:75%;font-weight:800;text-wrap:ba
 h1{font-size:34px}h2{font-size:22px;margin:28px 0 10px}h3{font-size:18px}
 p{margin:8px 0}a{color:var(--ink)}.mut{color:var(--mut)}.peq{font-size:14px}
 button,input{font:inherit;color:inherit}
+button,select,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(1.35)}
 button{min-height:44px;border:0;border-radius:10px;background:var(--card);padding:8px 14px;font-weight:650;cursor:pointer}
 button.pri{background:var(--go);color:#2b0d18}
 button:disabled{opacity:.4}
@@ -64,6 +66,8 @@ dialog{border:0;padding:0;margin:0;background:var(--bg);color:var(--ink);width:1
 dialog.mini{height:fit-content;max-height:94dvh;margin:auto 0 0;border-radius:20px 20px 0 0;max-width:620px;margin-inline:auto}
 dialog::backdrop{background:#0009}
 .det{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.fixa{position:sticky;bottom:0;background:#380f20;border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
+.fixa>div{max-width:588px;margin:auto}.fixa b{display:block;margin-bottom:6px}#corpo{min-height:calc(100dvh - 104px - env(safe-area-inset-bottom));padding-bottom:28px}
 .topo{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);gap:16px;margin-top:10px}
 .topo img{width:100%;border-radius:12px}.topo h1{font-size:30px}
 .cl{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:5px;font-weight:800;color:#fff;margin-right:8px;vertical-align:middle}
@@ -441,12 +445,18 @@ function streaming(d,pais,nome){
   return`<h3>${nome}</h3>`+(cat.length?cat.map(([k,n])=>`<p class="peq mut" style="margin:8px 0 0">${n}</p><div class="prov">${r[k].map(p=>`<span>${p.logo_path?`<img src="${IMG}w92${esc(p.logo_path)}" alt="">`:''}${esc(p.provider_name)}</span>`).join('')}</div>`).join(''):'<p class="mut">Nenhum serviço listado hoje.</p>');
 }
 async function abrir(id){
-  const v=janela('<div class="det"><button data-fechar>Fechar</button><p>Abrindo a ficha…</p></div>');
+  // A barra de nota abre na hora, fixa embaixo, e não é redesenhada quando o resto da ficha chega.
+  let f=cheio[modo+id]?.mini||D.film[id]||fila.find(x=>x.id===id)?.f, pinta=null;
+  const v=janela(`<div class="det" id="corpo"><button data-fechar>Fechar</button>${f?`<div class="topo"><div>${capa(f.p,f.t,'w500')||'<div class="semcapa"></div>'}</div><div><h1>${esc(f.t)}</h1><p class="mut">${esc(f.a)}</p><div style="margin:14px 0">${htmlPct(f)}</div></div></div>`:''}<p id="abr">Carregando a ficha…</p></div><div class="fixa"><div><b>Sua nota</b>${botoesNota(D.rate[id])}</div></div>`);
+  const bn=[...dlg.querySelectorAll('.fixa [data-n]')], marca=()=>bn.forEach(b=>{b.disabled=!f;b.setAttribute('aria-pressed',D.rate[id]===+b.dataset.n)});
+  const fim=()=>{guardar(f);const rosto=fila[0]?.id===id;fila=fila.filter(x=>x.id!==id||!conhecido(id));if(rosto)mostrados=0;marca();mudou();if(pinta){const y=dlg.scrollTop;pinta();dlg.scrollTop=y}};
+  bn.forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(D.rate[id]===n)delete D.rate[id];else D.rate[id]=n;fim()});
+  marca();
   let d;
-  try{d=await ficha(id,true)}catch(e){if(v===vez){dlg.querySelector('p').textContent=e.message}return}
-  if(!d.overview&&d.resumoEn===undefined){try{d.resumoEn=(await tmdb(tx('/movie/','/tv/')+id,{language:'en-US'})).overview||''}catch{}}
+  try{d=await ficha(id,true)}catch(e){if(v===vez)$('#abr').textContent=e.message;return}
   if(v!==vez)return;
-  const f=d.mini, tv=serie(), rel=p=>tv?(d.content_ratings?.results||[]).find(x=>x.iso_3166_1===p)?.rating:(d.release_dates?.results||[]).find(x=>x.iso_3166_1===p)?.release_dates.map(x=>x.certification.trim()).find(Boolean);
+  f=d.mini;marca();
+  const tv=serie(), rel=p=>tv?(d.content_ratings?.results||[]).find(x=>x.iso_3166_1===p)?.rating:(d.release_dates?.results||[]).find(x=>x.iso_3166_1===p)?.release_dates.map(x=>x.certification.trim()).find(Boolean);
   const br=rel('BR')?.replace(/^A(?=\d|L)/,''), us=rel('US'), ini=tv?d.first_air_date:d.release_date, dt=ini?dia(ini):'';
   const tr=(d.videos?.results||[]).filter(x=>x.site==='YouTube'&&x.type==='Trailer').sort((a,b)=>(b.iso_639_1==='pt')-(a.iso_639_1==='pt'))[0];
   const nt=d.number_of_seasons, ne=d.number_of_episodes;
@@ -457,20 +467,17 @@ async function abrir(id){
     const s=situacao(f,D.prog[id]), q=f.s.find(x=>x[0]===s.p.t)?.[1]||0;
     return`<div class="parei"><p>${esc(s.txt)}</p>${f.s.length?`<div class="dois"><select id="pt" aria-label="Temporada">${f.s.map(x=>`<option value="${x[0]}" ${x[0]===s.p.t?'selected':''}>Temporada ${x[0]}</option>`).join('')}</select><select id="pe" aria-label="Próximo episódio">${Array.from({length:q},(_,i)=>`<option value="${i+1}" ${i+1===s.p.e?'selected':''}>Episódio ${i+1}</option>`).join('')}${s.p.e>q?'<option value="'+(q+1)+'" selected>Vi todos</option>':''}</select></div>${s.parado?'':'<button class="pri" id="pv" style="width:100%;margin-top:8px">Vi esse episódio</button>'}`:''}</div>`;
   };
-  const pinta=()=>{
-    dlg.innerHTML=`<div class="det"><button data-fechar>Fechar</button>
+  pinta=()=>{
+    $('#corpo').innerHTML=`<button data-fechar>Fechar</button>
     <div class="topo"><div>${capa(f.p,f.t,'w500')||'<div class="semcapa"></div>'}</div><div><h1>${esc(f.t)}</h1><p class="mut">${esc([f.a,h].filter(Boolean).join(' · '))}${tv?`<br>${esc(ESTADO[d.status]||d.status)}${f.nx?`<br>T${f.nx[1]} E${f.nx[2]} em ${dia(f.nx[0])}`:''}`:''}</p><div style="margin:14px 0">${htmlPct(f)}</div><p class="imdb" id="di">${htmlImdb(notas[f.i])}</p></div></div>
     ${motivo(f)?`<p class="peq">${esc(motivo(f))}</p>`:''}
-    <h2>Sua nota</h2>${botoesNota(D.rate[id])}
-    <div class="dois"><button id="dq" class="${D.sw[id]===1&&!(id in D.rate)?'on':''}">Quero ver</button><button id="df" class="${D.fav.includes(id)?'on':''}">${D.fav.includes(id)?'Favorito nº '+(D.fav.indexOf(id)+1):'Pôr nos favoritos'}</button>${tv?`<button id="dp" class="${D.prog[id]&&!D.drop[id]?'on':''}">Estou vendo</button><button id="dd" class="${D.drop[id]?'on':''}">Abandonei</button>`:''}</div>${tv&&D.prog[id]&&!D.drop[id]?parei(f,id):''}
-    <h2>Resumo</h2><p>${d.overview?esc(d.overview):d.resumoEn?'<span class="mut">Só disponível em inglês:</span> '+esc(d.resumoEn):'O TMDB não tem resumo deste título.'}</p>
+    <div class="dois" style="margin-top:20px"><button id="dq" class="${D.sw[id]===1&&!(id in D.rate)?'on':''}">Quero ver</button><button id="df" class="${D.fav.includes(id)?'on':''}">${D.fav.includes(id)?'Favorito nº '+(D.fav.indexOf(id)+1):'Pôr nos favoritos'}</button>${tv?`<button id="dp" class="${D.prog[id]&&!D.drop[id]?'on':''}">Estou vendo</button><button id="dd" class="${D.drop[id]?'on':''}">Abandonei</button>`:''}</div>${tv&&D.prog[id]&&!D.drop[id]?parei(f,id):''}
+    <h2>Resumo</h2><p>${d.overview?esc(d.overview):d.resumoEn===undefined?'Buscando…':d.resumoEn?'<span class="mut">Só disponível em inglês:</span> '+esc(d.resumoEn):'O TMDB não tem resumo deste título.'}</p>
     <h2>Classificação indicativa</h2><p>${br?`<b class="cl" style="background:${CL[br]||'#555'}">${esc(br)}</b>${br==='L'?'Livre para todos os públicos':/^\d+$/.test(br)?'Não recomendado para menores de '+esc(br)+' anos':''}`:'Sem classificação brasileira no TMDB.'+(us?' Nos EUA: '+esc(us)+'.':'')}</p>
     <h2>Onde assistir</h2>${streaming(d,'BR','No Brasil (com VPN)')}<div style="height:12px"></div>${streaming(d,'PT','Em Portugal')}<p class="peq mut">Disponibilidade: JustWatch, via TMDB.</p>
     <h2>Informações</h2><dl>${linhas.map(l=>`<dt>${l[0]}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>
-    <p>${tr?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(tr.key)}" target="_blank" rel="noopener">Ver trailer</a> · `:''}${f.i?`<a href="https://www.imdb.com/title/${encodeURIComponent(f.i)}/" target="_blank" rel="noopener">Página no IMDb</a> · `:''}<a href="https://www.themoviedb.org/${tx('movie','tv')}/${id}" target="_blank" rel="noopener">Página no TMDB</a></p></div>`;
+    <p>${tr?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(tr.key)}" target="_blank" rel="noopener">Ver trailer</a> · `:''}${f.i?`<a href="https://www.imdb.com/title/${encodeURIComponent(f.i)}/" target="_blank" rel="noopener">Página no IMDb</a> · `:''}<a href="https://www.themoviedb.org/${tx('movie','tv')}/${id}" target="_blank" rel="noopener">Página no TMDB</a></p>`;
     dlg.querySelector('[data-fechar]').onclick=fechar;
-    const fim=()=>{guardar(f);const rosto=fila[0]?.id===id;fila=fila.filter(x=>x.id!==id||!conhecido(id));if(rosto)mostrados=0;mudou();const y=dlg.scrollTop;pinta();dlg.scrollTop=y};
-    dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(D.rate[id]===n)delete D.rate[id];else D.rate[id]=n;fim()});
     $('#dq').onclick=()=>{if(D.sw[id]===1&&!(id in D.rate))delete D.sw[id];else{D.sw[id]=1;delete D.rate[id];if(tv){delete D.prog[id];delete D.drop[id]}}fim()};
     $('#df').onclick=()=>{if(D.fav.includes(id))D.fav=D.fav.filter(x=>x!==id);else D.fav.push(id);fim()};
     if(tv){
@@ -482,6 +489,10 @@ async function abrir(id){
   };
   pinta();
   notaImdb(f.i).then(n=>{if(v===vez&&$('#di'))$('#di').innerHTML=htmlImdb(n)});
+  if(!d.overview&&d.resumoEn===undefined){
+    try{d.resumoEn=(await tmdb(tx('/movie/','/tv/')+id,{language:'en-US'})).overview||''}catch{return}
+    if(v===vez){const y=dlg.scrollTop;pinta();dlg.scrollTop=y}
+  }
 }
 
 // ---------- Listas ----------
@@ -537,7 +548,7 @@ function gosto(){
   ${av.length?`<h2>Suas notas</h2>${av.map(i=>linha(D.film[i],`<span class="val">${D.rate[i]}</span>`)).join('')}`:''}
   <h2>Backup</h2><p class="mut">Guarda filmes e séries. Tudo fica só neste aparelho. Se limpar os dados do navegador, você perde. O arquivo não leva as chaves.</p><div class="dois"><button id="ex">Salvar backup</button><button id="im2">Restaurar</button></div><input type="file" id="arq" accept=".json,application/json" hidden>
   <h2>Chaves</h2><button id="ch">Trocar chaves</button>
-  <h2>Fontes</h2><p class="peq mut">This product uses the TMDB API but is not endorsed or certified by TMDB. Dados e imagens: <a href="https://www.themoviedb.org">TMDB</a>. Onde assistir: <a href="https://www.justwatch.com/br">JustWatch</a>. Nota do IMDb: <a href="https://www.omdbapi.com">OMDb API</a>. A compatibilidade é uma estimativa feita neste aparelho: a nota que você provavelmente daria, em escala de 0 a 100. Versão 2.</p>`;
+  <h2>Fontes</h2><p class="peq mut">This product uses the TMDB API but is not endorsed or certified by TMDB. Dados e imagens: <a href="https://www.themoviedb.org">TMDB</a>. Onde assistir: <a href="https://www.justwatch.com/br">JustWatch</a>. Nota do IMDb: <a href="https://www.omdbapi.com">OMDb API</a>. A compatibilidade é uma estimativa feita neste aparelho: a nota que você provavelmente daria, em escala de 0 a 100. Versão 2.1.</p>`;
   ligar(tela);
   $('#ch').onclick=chaves;
   $('#ex').onclick=()=>{const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'qual-filme',v:2,...S})],{type:'application/json'}));a.download=`qual-filme-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
