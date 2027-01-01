@@ -101,7 +101,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const IMG='https://image.tmdb.org/t/p/', MIN=20, DIA=864e5;
 
 // ---------- Dados guardados no aparelho ----------
-const novo=()=>({film:{},rate:{},sw:{},fav:[]});
+const novo=()=>({film:{},rate:{},sw:{},fav:[],qd:{}});
 const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{avisar('Não consegui salvar: armazenamento cheio ou bloqueado.');return false}};
 const novaTv=()=>({...novo(),prog:{},drop:{}});
@@ -379,7 +379,7 @@ function descobrir(){
   notaImdb(f.i).then(n=>{if(fila[0]?.id===id&&$('#im'))$('#im').innerHTML=htmlImdb(n)});
   if(b)notaImdb(b.i);
   $('#bn').onclick=()=>sair(-1);$('#bs').onclick=()=>sair(1);$('#bv').onclick=()=>jaVi(id);
-  $('#bd').onclick=()=>{const u=desfazer.pop();if(!u)return;for(const c of ['sw','rate','prog','drop'])if(D[c])delete D[c][u.x.id];fila=fila.filter(x=>x.id!==u.x.id);mostrados=0;mudou();fila.unshift(u.x);descobrir()};
+  $('#bd').onclick=()=>{const u=desfazer.pop();if(!u)return;for(const c of ['sw','rate','qd','prog','drop'])if(D[c])delete D[c][u.x.id];fila=fila.filter(x=>x.id!==u.x.id);mostrados=0;mudou();fila.unshift(u.x);descobrir()};
   gesto($('#topo'),id);encher();
 }
 function tirar(id){const x=fila[0];if(x?.id!==id)return;fila.shift();desfazer.push({x});if(desfazer.length>20)desfazer.shift();const prox=fila.shift();mudou();if(prox)fila.unshift(prox);descobrir()}
@@ -413,7 +413,7 @@ function jaVi(id){
   janela(`<div class="det"><h1>Que nota você dá?</h1><p class="mut">${esc(x.f.t)}</p>${botoesNota()}${serie()?'<div class="dois"><button data-o="prog">Estou vendo</button><button data-o="drop">Abandonei</button></div>':''}<p><button data-fechar>Cancelar</button></p></div>`,1);
   const sai=()=>{const antes=aba;aba='';tirar(id);aba=antes;fechar()};
   dlg.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{guardar(x.f);if(b.dataset.o==='prog')D.prog[id]=inicio(x.f);else D.drop[id]=1;sai()});
-  dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{guardar(x.f);D.rate[id]=+b.dataset.n;delete D.sw[id];sai()});
+  dlg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{guardar(x.f);D.rate[id]=+b.dataset.n;D.qd[id]=Date.now();delete D.sw[id];sai()});
 }
 
 // ---------- Onde parei (séries) ----------
@@ -450,7 +450,7 @@ async function abrir(id){
   const v=janela(`<div class="det" id="corpo"><button data-fechar>Fechar</button>${f?`<div class="topo"><div>${capa(f.p,f.t,'w500')||'<div class="semcapa"></div>'}</div><div><h1>${esc(f.t)}</h1><p class="mut">${esc(f.a)}</p><div style="margin:14px 0">${htmlPct(f)}</div></div></div>`:''}<p id="abr">Carregando a ficha…</p></div><div class="fixa"><div><b>Sua nota</b>${botoesNota(D.rate[id])}</div></div>`);
   const bn=[...dlg.querySelectorAll('.fixa [data-n]')], marca=()=>bn.forEach(b=>{b.disabled=!f;b.setAttribute('aria-pressed',D.rate[id]===+b.dataset.n)});
   const fim=()=>{guardar(f);const rosto=fila[0]?.id===id;fila=fila.filter(x=>x.id!==id||!conhecido(id));if(rosto)mostrados=0;marca();mudou();if(pinta){const y=dlg.scrollTop;pinta();dlg.scrollTop=y}};
-  bn.forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(D.rate[id]===n)delete D.rate[id];else D.rate[id]=n;fim()});
+  bn.forEach(b=>b.onclick=()=>{const n=+b.dataset.n;if(D.rate[id]===n){delete D.rate[id];delete D.qd[id]}else{D.rate[id]=n;D.qd[id]=Date.now()}fim()});
   marca();
   let d;
   try{d=await ficha(id,true)}catch(e){if(v===vez)$('#abr').textContent=e.message;return}
@@ -539,17 +539,28 @@ function favoritos(){
   $('#fb').onsubmit=e=>{e.preventDefault();clearTimeout(t);procurar();$('#q').blur()};
   rank();if(busca)procurar();
 }
+let parte='resumo', ordem='r', quantas=20;
+const abasGosto=()=>`<h1>Meu gosto</h1><div class="seg" role="group" aria-label="Parte" style="margin:14px 0"><button data-g="resumo" aria-pressed="${parte==='resumo'}">Resumo</button><button data-g="notas" aria-pressed="${parte==='notas'}">Minhas notas (${Object.keys(D.rate).filter(i=>D.film[i]).length})</button></div>`;
+const ligarGosto=()=>tela.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{parte=b.dataset.g;quantas=20;gosto();tela.scrollTop=0});
+function minhasNotas(){
+  const q=i=>D.qd[i]||0, n=i=>D.rate[i], por={r:(a,b)=>q(b)-q(a)||n(b)-n(a),m:(a,b)=>n(b)-n(a)||q(b)-q(a),p:(a,b)=>n(a)-n(b)||q(b)-q(a)};
+  const l=Object.keys(D.rate).filter(i=>D.film[i]).sort(por[ordem]), resta=l.length-quantas;
+  tela.innerHTML=abasGosto()+(l.length?`<select id="on" aria-label="Ordem das notas">${[['r','Mais recentes primeiro'],['m','Maiores notas primeiro'],['p','Menores notas primeiro']].map(([k,t])=>`<option value="${k}" ${k===ordem?'selected':''}>${t}</option>`).join('')}</select>${l.slice(0,quantas).map(i=>linha(D.film[i],`<span class="val">${n(i)}</span>`)).join('')}${resta>0?`<button id="vm" style="width:100%;margin-top:14px">Ver mais ${Math.min(20,resta)} de ${resta}</button>`:''}`:`<p>Você ainda não deu nota a ${tx('nenhum filme','nenhuma série')}.</p>`);
+  ligar(tela);ligarGosto();
+  if($('#on'))$('#on').onchange=()=>{ordem=$('#on').value;quantas=20;minhasNotas()};
+  if($('#vm'))$('#vm').onclick=()=>{const y=tela.scrollTop;quantas+=20;minhasNotas();tela.scrollTop=y};
+}
 function gosto(){
-  const o=[...P.values()].filter(x=>x.n>=.9&&'gdc'.includes(x.t)), ac=acerto(), av=Object.keys(D.rate).filter(i=>D.film[i]).sort((a,b)=>D.rate[b]-D.rate[a]);
+  if(parte==='notas')return minhasNotas();
+  const o=[...P.values()].filter(x=>x.n>=.9&&'gdc'.includes(x.t)), ac=acerto();
   const bar=(t,n)=>{const l=o.filter(x=>x.t===t).sort((a,b)=>b.a-a.a);const m=l.length>n?[...l.slice(0,n-1),...(l.at(-1).a<0?[l.at(-1)]:[l[n-1]])]:l;return m.map(x=>`<div class="barra"><span>${esc(x.nome)}</span><i class="${x.a<0?'neg':''}" style="width:${Math.max(4,Math.abs(x.a)*100)}%"></i></div>`).join('')};
-  tela.innerHTML=`<h1>Meu gosto</h1><p>${base()} ${base()===1?tx('filme avaliado','série avaliada'):tx('filmes avaliados','séries avaliadas')}. ${base()<minimo()?`${minimo()-base()===1?"Falta":"Faltam"} ${minimo()-base()} para a porcentagem aparecer.`:''}${serie()&&contar(S)?' Suas notas de filmes também ajudam aqui, com peso menor.':''}</p>
+  tela.innerHTML=abasGosto()+`<p>${base()} ${base()===1?tx('filme avaliado','série avaliada'):tx('filmes avaliados','séries avaliadas')}. ${base()<minimo()?`${minimo()-base()===1?"Falta":"Faltam"} ${minimo()-base()} para a porcentagem aparecer.`:''}${serie()&&contar(S)?' Suas notas de filmes também ajudam aqui, com peso menor.':''}</p>
   ${ac!=null?`<p><span class="val">${ac}%</span> de acerto: comparando dois títulos que você avaliou, é quantas vezes o app adivinha de qual você gostou mais. Chutar daria 50%.</p>`:''}
   ${o.length?`<p class="peq mut">Verde: você tende a gostar. Laranja: você tende a não gostar.</p><h2>Gêneros</h2>${bar('g',8)}<h2>${tx('Direção','Criação')}</h2>${bar('d',6)}<h2>Elenco</h2>${bar('c',6)}`:'<p class="mut">Avalie e monte seu ranking para ver o que o app aprendeu.</p>'}
-  ${av.length?`<h2>Suas notas</h2>${av.map(i=>linha(D.film[i],`<span class="val">${D.rate[i]}</span>`)).join('')}`:''}
   <h2>Backup</h2><p class="mut">Guarda filmes e séries. Tudo fica só neste aparelho. Se limpar os dados do navegador, você perde. O arquivo não leva as chaves.</p><div class="dois"><button id="ex">Salvar backup</button><button id="im2">Restaurar</button></div><input type="file" id="arq" accept=".json,application/json" hidden>
   <h2>Chaves</h2><button id="ch">Trocar chaves</button>
-  <h2>Fontes</h2><p class="peq mut">This product uses the TMDB API but is not endorsed or certified by TMDB. Dados e imagens: <a href="https://www.themoviedb.org">TMDB</a>. Onde assistir: <a href="https://www.justwatch.com/br">JustWatch</a>. Nota do IMDb: <a href="https://www.omdbapi.com">OMDb API</a>. A compatibilidade é uma estimativa feita neste aparelho: a nota que você provavelmente daria, em escala de 0 a 100. Versão 2.1.</p>`;
-  ligar(tela);
+  <h2>Fontes</h2><p class="peq mut">This product uses the TMDB API but is not endorsed or certified by TMDB. Dados e imagens: <a href="https://www.themoviedb.org">TMDB</a>. Onde assistir: <a href="https://www.justwatch.com/br">JustWatch</a>. Nota do IMDb: <a href="https://www.omdbapi.com">OMDb API</a>. A compatibilidade é uma estimativa feita neste aparelho: a nota que você provavelmente daria, em escala de 0 a 100. Versão 2.2.</p>`;
+  ligar(tela);ligarGosto();
   $('#ch').onclick=chaves;
   $('#ex').onclick=()=>{const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'qual-filme',v:2,...S})],{type:'application/json'}));a.download=`qual-filme-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
   $('#im2').onclick=()=>$('#arq').click();
@@ -558,7 +569,7 @@ function gosto(){
       const j=JSON.parse(await e.target.files[0].text());
       if(j.app!=='qual-filme'||!Array.isArray(j.fav)||!j.film||!j.rate||!j.sw)throw 0;
       if((contar(S)||contar(S.tv))&&!confirm('Trocar as avaliações deste aparelho pelas do backup?'))return;
-      S={film:j.film,rate:j.rate,sw:j.sw,fav:j.fav.filter(i=>j.film[i]),tv:{...novaTv(),...j.tv}};D=serie()?S.tv:S;fila=[];desfazer=[];FILAS.filme={fila:[],desfazer:[]};FILAS.serie={fila:[],desfazer:[]};recomecar();mudou();gosto();avisar('Backup restaurado.');
+      S={film:j.film,rate:j.rate,sw:j.sw,fav:j.fav.filter(i=>j.film[i]),qd:j.qd||{},tv:{...novaTv(),...j.tv}};D=serie()?S.tv:S;fila=[];desfazer=[];FILAS.filme={fila:[],desfazer:[]};FILAS.serie={fila:[],desfazer:[]};recomecar();mudou();gosto();avisar('Backup restaurado.');
     }catch{avisar('Esse arquivo não é um backup do Qual Filme.')}
   };
 }
@@ -589,7 +600,7 @@ function mostrar(){
   nav.querySelectorAll('button').forEach(b=>b.dataset.t===aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   ({descobrir,quero,favoritos,gosto})[aba]();
 }
-function ir(t){aba=t;mostrar();tela.scrollTop=0}
+function ir(t){aba=t;quantas=20;mostrar();tela.scrollTop=0}
 nav.onclick=e=>{const t=e.target.dataset.t;if(t)ir(t)};
 cab.onclick=e=>{const m=e.target.dataset.m;if(m)trocar(m);else if(e.target.id==='bf')filtros()};
 navigator.storage?.persist?.();
